@@ -1,10 +1,12 @@
-from ai import genai
-import json
-import time
-import sys
+from __future__ import annotations
+
+from pathlib import Path
+
+from portfolio_engine import generate_portfolio
+
 
 def ask_question(prompt: str, multi_line: bool = False) -> str:
-    """Helper function to ask a question and get user input."""
+    """Prompt the user for CLI input."""
     print(f"\n{prompt}")
     if multi_line:
         print("(Enter a blank line when you're finished)")
@@ -15,110 +17,60 @@ def ask_question(prompt: str, multi_line: bool = False) -> str:
                 break
             lines.append(line)
         return "\n".join(lines)
-    else:
-        return input("> ")
+    return input("> ")
+
 
 def collect_user_info() -> dict:
-    """Guides the user through a form to collect portfolio details."""
-    print("--- Portfolio Builder ---")
-    print("Please provide the following details to build your portfolio.")
-    
+    """Guide the user through an interactive CLI form to collect portfolio details."""
+    print("--- AI Portfolio Studio CLI ---")
+    print("Provide your details to generate a single-file portfolio website.")
+
     details = {
-        "name": ask_question("What is your full name?"),
-        "title": ask_question("What is your profession/title? (e.g., Software Engineer)"),
-        "about": ask_question("Tell me about yourself. (A short introduction)", multi_line=True),
-        "skills": ask_question("List your key skills, separated by commas. (e.g., Python, React, SQL)"),
+        "name": ask_question("Full name:"),
+        "title": ask_question("Profession / Title (e.g., Software Engineer):"),
+        "tagline": ask_question("Short tagline (optional):"),
+        "about": ask_question("About you:", multi_line=True),
+        "skills": ask_question("Key skills, comma-separated (e.g., Python, React, SQL):"),
+        "theme": ask_question("Theme (obsidian, minimal, terminal, bento, aurora) [obsidian]:")
+        or "obsidian",
         "projects": [],
         "contact": {
-            "email": ask_question("What is your email address?"),
-            "linkedin": ask_question("What is your LinkedIn profile URL?"),
-            "github": ask_question("What is your GitHub profile URL?"),
-        }
+            "email": ask_question("Email address:"),
+            "linkedin": ask_question("LinkedIn URL (optional):"),
+            "github": ask_question("GitHub URL (optional):"),
+        },
     }
 
-    # Collect project details
     while True:
-        add_project = ask_question("\nDo you want to add a project? (yes/no)").lower()
-        if add_project != 'yes':
+        add_project = ask_question("\nAdd a project? (yes/no)").strip().lower()
+        if add_project not in ("yes", "y"):
             break
-        project = {
-            "name": ask_question("Project Name:"),
-            "description": ask_question("Project Description:", multi_line=True),
-            "tech": ask_question("Technologies Used (comma-separated):"),
-        }
-        details["projects"].append(project)
-        
+        details["projects"].append(
+            {
+                "name": ask_question("Project name:"),
+                "description": ask_question("Project description:", multi_line=True),
+                "tech": ask_question("Technologies used (comma-separated):"),
+                "url": ask_question("Live demo URL (optional):"),
+                "repo": ask_question("Source repo URL (optional):"),
+            }
+        )
+
     return details
 
-def build_final_query(details: dict) -> str:
-    """Constructs the final detailed prompt for the AI."""
-    prompt = f"Please create a professional, animated, single-file portfolio website with the following details:\n"
-    prompt += f"- Name: {details['name']}\n"
-    prompt += f"- Title: {details['title']}\n"
-    prompt += f"- About Me: {details['about']}\n"
-    prompt += f"- Skills: {details['skills']}\n"
-    prompt += f"- Contact: Email ({details['contact']['email']}), LinkedIn ({details['contact']['linkedin']}), GitHub ({details['contact']['github']})\n"
-    
-    if details["projects"]:
-        prompt += "\n- Projects:\n"
-        for i, p in enumerate(details["projects"]):
-            prompt += f"  - Project {i+1}: {p['name']}\n"
-            prompt += f"    Description: {p['description']}\n"
-            prompt += f"    Technologies: {p['tech']}\n"
-            
-    prompt += """
-Give the response in a single JSON object with the following format. Do NOT include any other text or markdown formatting outside of the JSON object.
-{
-    "info": null,
-    "code": "<!-- The complete HTML, CSS, and JS code for the portfolio goes here. Make it look amazing. -->"
-}"""
-    return prompt
 
-def loading_animation(duration: float):
-    """Displays a simple loading animation."""
-    animation = "|/-\\"
-    start_time = time.time()
-    while time.time() - start_time < duration:
-        for char in animation:
-            sys.stdout.write(f"\rBuilding your portfolio... {char}")
-            sys.stdout.flush()
-            time.sleep(0.1)
-    sys.stdout.write("\rDone!                               \n")
-
-def main():
+def main() -> None:
     user_details = collect_user_info()
-    final_query = build_final_query(user_details)
+    print("\nGenerating your portfolio...")
+    result = generate_portfolio(user_details, use_ai=True)
 
-    ai_instance = genai()
-    
-    print("\nThank you! Sending your details to the AI to build your portfolio.")
-    
-    # Simulate a loading animation while the API call is made in the background
-    # In a real GUI app, this would be handled with threading.
-    # For a CLI, we'll just show it before the blocking API call.
-    loading_animation(2) # Show animation for 2 seconds before the call
-    
-    response = ai_instance.ai(final_query)
+    output_path = Path("portfolio.html")
+    output_path.write_text(result["html_code"], encoding="utf-8")
 
-    if response:
-        try:
-            clean_response = response.strip().replace("```json", "").replace("```", "")
-            data = json.loads(clean_response)
+    mode_label = "Gemini AI" if result.get("mode") == "ai" else "Studio Engine"
+    print(f"\nSuccess ({mode_label})! Saved to {output_path.resolve()}")
+    if result.get("warning"):
+        print(f"Note: {result['warning']}")
 
-            if "code" in data and data["code"]:
-                with open("portfolio.html", "w", encoding="utf-8") as f:
-                    f.write(data["code"])
-                print("\nSuccess! Your portfolio has been saved to portfolio.html")
-            else:
-                print("\nAI did not return code. It might need more info:")
-                print(data.get("info", "No additional info provided."))
-
-        except json.JSONDecodeError:
-            print("\nAI returned a non-JSON response. Saving raw output to 'response.txt'.")
-            with open("response.txt", "w", encoding="utf-8") as f:
-                f.write(response)
-    else:
-        print("\nDid not receive a response from the AI.")
 
 if __name__ == "__main__":
     main()

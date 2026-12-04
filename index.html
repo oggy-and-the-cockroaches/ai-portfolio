@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Portfolio Studio</title>
+  <link rel="stylesheet" href="assets/studio.css">
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="./">
+      <span class="brand-mark">AP</span>
+      <span>AI Portfolio Studio</span>
+    </a>
+    <div class="topbar-actions">
+      <span id="mode-pill" class="pill"><span class="dot"></span>Static Studio Mode</span>
+      <button type="button" id="btn-studio-theme" class="btn btn-sm">Toggle UI Theme</button>
+      <button type="button" id="btn-export-json" class="btn btn-sm">Export JSON</button>
+      <label class="btn btn-sm" style="cursor:pointer;">
+        Import JSON
+        <input type="file" id="import-json-input" accept=".json" hidden>
+      </label>
+      <button type="button" id="btn-reset" class="btn btn-sm btn-danger">Reset</button>
+      <button type="button" id="btn-ai-generate" class="btn btn-primary">AI Enhance &amp; Build</button>
+    </div>
+  </header>
+
+  <main id="studio-app" class="studio-shell">
+    <aside class="editor-pane">
+      <section class="panel-section">
+        <h2>Quick Demo Presets</h2>
+        <div class="preset-row">
+          <button type="button" class="btn btn-sm" data-preset="fullstack">Full-Stack Engineer</button>
+          <button type="button" class="btn btn-sm" data-preset="ai">AI Researcher</button>
+          <button type="button" class="btn btn-sm" data-preset="designer">Product Designer</button>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2>Theme &amp; Accent</h2>
+        <div id="theme-grid" class="theme-grid"></div>
+        <div class="form-group">
+          <label for="field-accent">Accent Color</label>
+          <input type="color" id="field-accent" value="#38bdf8" style="height:38px;padding:3px;">
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2>Identity</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="field-name">Full Name</label>
+            <input type="text" id="field-name" placeholder="Alex Rivera">
+          </div>
+          <div class="form-group">
+            <label for="field-title">Title / Role</label>
+            <input type="text" id="field-title" placeholder="Software Engineer">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="field-tagline">Tagline</label>
+          <input type="text" id="field-tagline" placeholder="One-line value proposition">
+        </div>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="field-location">Location</label>
+            <input type="text" id="field-location" placeholder="San Francisco, CA">
+          </div>
+          <div class="form-group">
+            <label for="field-availability">Availability Badge</label>
+            <input type="text" id="field-availability" placeholder="Open to opportunities">
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="field-about">About Me <span id="about-count">0 chars</span></label>
+          <textarea id="field-about" placeholder="Tell your story..."></textarea>
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2>Skills</h2>
+        <div id="skills-chips" class="chip-box"></div>
+        <div class="form-group" style="margin-bottom:0;">
+          <input type="text" id="skill-input" placeholder="Type a skill and press Enter or comma...">
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2>Projects <button type="button" id="add-project-btn" class="btn btn-sm">+ Add Project</button></h2>
+        <div id="projects-list"></div>
+      </section>
+
+      <section class="panel-section">
+        <h2>Experience <button type="button" id="add-exp-btn" class="btn btn-sm">+ Add Role</button></h2>
+        <div id="experience-list"></div>
+      </section>
+
+      <section class="panel-section">
+        <h2>Contact &amp; Socials</h2>
+        <div class="form-grid">
+          <div class="form-group">
+            <label for="field-email">Email</label>
+            <input type="email" id="field-email" placeholder="you@example.com">
+          </div>
+          <div class="form-group">
+            <label for="field-github">GitHub</label>
+            <input type="url" id="field-github" placeholder="https://github.com/...">
+          </div>
+          <div class="form-group">
+            <label for="field-linkedin">LinkedIn</label>
+            <input type="url" id="field-linkedin" placeholder="https://linkedin.com/in/...">
+          </div>
+          <div class="form-group">
+            <label for="field-website">Website</label>
+            <input type="url" id="field-website" placeholder="https://...">
+          </div>
+        </div>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="field-twitter">X / Twitter</label>
+          <input type="url" id="field-twitter" placeholder="https://x.com/...">
+        </div>
+      </section>
+
+      <section class="panel-section">
+        <h2>Optional Browser Gemini Key</h2>
+        <div class="form-group" style="margin-bottom:0;">
+          <label for="client-gemini-key">Stored in sessionStorage only (for static hosting)</label>
+          <input type="password" id="client-gemini-key" placeholder="AIza...">
+        </div>
+      </section>
+    </aside>
+
+    <section class="preview-pane">
+      <div class="preview-toolbar">
+        <div class="seg-group">
+          <button type="button" class="seg-btn active" data-view-tab="preview">Preview</button>
+          <button type="button" class="seg-btn" data-view-tab="code">Source Code</button>
+        </div>
+        <div class="seg-group">
+          <button type="button" class="seg-btn active" data-viewport="desktop">Desktop</button>
+          <button type="button" class="seg-btn" data-viewport="tablet">Tablet</button>
+          <button type="button" class="seg-btn" data-viewport="mobile">Mobile</button>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" id="btn-copy" class="btn btn-sm">Copy HTML</button>
+          <button type="button" id="btn-open-tab" class="btn btn-sm">Open in Tab</button>
+          <button type="button" id="btn-download" class="btn btn-sm btn-primary">Download HTML</button>
+        </div>
+      </div>
+
+      <div class="preview-stage">
+        <iframe id="preview-iframe" class="preview-frame" title="Live Portfolio Preview" sandbox="allow-scripts"></iframe>
+        <pre id="code-view" class="code-view"></pre>
+      </div>
+
+      <div id="status-bar" class="status-bar ok">
+        <span data-status-msg>Ready.</span>
+        <span id="code-size">0 lines</span>
+      </div>
+    </section>
+  </main>
+
+  <script src="assets/studio.js"></script>
+</body>
+</html>
